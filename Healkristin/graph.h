@@ -29,4 +29,7 @@ void GRAPHFree(GRAPH *G);
 MSTResult *GRAPHprimMST (GRAPH *G);
 void MSTResultFree(MSTResult *res);
 
+MSTResult *GRAPHgetMST(int C, int num_cluster, int id[], int x[], int y[]);
+void GRAPHfreeMSTCache();
+
 #endif

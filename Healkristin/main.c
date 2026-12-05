@@ -6,6 +6,7 @@
 #include "list.h"
 #include "tasks.h"
 #include "position.h"
+#include "graph.h"
 
 int main(int argc, char **argv){
     
@@ -75,10 +76,14 @@ int main(int argc, char **argv){
     
     free_lists(head, C);
     cache_free(cache);
+    GRAPHfreeMSTCache();
 
-    free(id); free(sz);
-    free(head); free(tail);
-    free(x); free(y);
+    free(id); 
+    free(sz);
+    free(head); 
+    free(tail);
+    free(x); 
+    free(y);
 
     return 0;
 }

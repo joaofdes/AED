@@ -19,6 +19,8 @@ struct graph {
     AdjCell **adj;
 };
 
+MSTResult *mst_cache = NULL; //inicializa a cache em null
+
 /*Função auxiliar para o qsort*/
 int cmp_edge(const void *a, const void *b){
     const Edge *ea = (const Edge *)a;
@@ -57,7 +59,7 @@ GRAPH *GRAPHinit(int V){
         G->data[i].city_w = -1;
     }
 
-    for(int i = 0; i< total; i++){
+    for(int i = 0; i< V; i++){
         G->adj[i] = G->data + (int)i * (int)V;
     }
     
@@ -79,7 +81,7 @@ void GRAPHupdateMinEdge(GRAPH *G, int c1, int c2, long long dist2, int city_v, i
     }
 }
 
-void GRAPHfree(GRAPH *G){
+void GRAPHFree(GRAPH *G){
     if(G == NULL) return;
     free(G->adj);
     free(G->data);
@@ -137,10 +139,11 @@ if(res->edges == NULL || st == NULL || fr == NULL || val == NULL){
                     val[w] = row[w].dist2;
                     fr[w] = v;
                 }
+                if(val[w] < MAX_DIST2 && (min == -1 || val[w] < val[min])){
+                    min = w;
+                }
             }
-            if(val[w] < MAX_DIST2 && (min == -1 || val[w] < val[min])){
-                min = w;
-            }
+
         }
         if(min == -1) break;
 
@@ -177,4 +180,66 @@ void MSTResultFree(MSTResult *res){
     if(res == NULL) return;
     free(res->edges);
     free(res);
+}
+
+MSTResult *GRAPHgetMST(int C, int num_clusters, int id[], int x[], int y[]){
+    if(mst_cache != NULL) return mst_cache; //Se a MST já tiver construída, skippa isto tudo
+
+    GRAPH *G = GRAPHinit(num_clusters);
+    if(G == NULL) return NULL;
+
+    //se existir só um cluster, salta ciclo O(N^2)
+    if(num_clusters> 1){
+
+        int *map = malloc((int)(C+1) * sizeof(int));
+        int *cluster_of = malloc((int)(C+1) * sizeof(int));
+        if(map == NULL || cluster_of == NULL){
+            free(map);
+            free(cluster_of);
+            GRAPHFree(G);
+            return NULL;
+        }
+        
+        for(int i = 0; i <= C; i++){
+            map[i] = -1;
+        }
+
+        int next = 0;
+
+        for(int i = 1; i<= C; i++){
+            int root = id[i];
+            if(map[root] == -1){
+                map[root] = next++;
+            }
+            cluster_of[i] = map[root];
+        }
+        free(map);
+
+        for(int i = 1; i <= C; i++){
+            int ci = cluster_of[i];
+            long long xi = x[i];
+            long long yi = y[i];
+
+            for(int j = i+1; j<=C; j++){
+                int cj = cluster_of[j];
+                if(ci==cj) continue;
+
+                long long dx = xi - x[j];
+                long long dy = yi - y[j];
+                long long dist2 = dx * dx + dy * dy;
+
+                GRAPHupdateMinEdge(G, ci, cj, dist2, i, j);
+            }
+        }
+        free(cluster_of);
+    }
+
+    mst_cache = GRAPHprimMST(G);
+    GRAPHFree(G);
+    return mst_cache;
+}
+
+void GRAPHfreeMSTCache(){
+    MSTResultFree(mst_cache);
+    mst_cache = NULL;
 }

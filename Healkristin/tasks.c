@@ -3,6 +3,7 @@
 #include <string.h>
 #include "tasks.h"
 #include "union_find.h"
+#include "graph.h"
 
 void task1(int num_clusters, FILE *f_results) {
     fprintf(f_results, "Task1 %d\n\n", num_clusters);
@@ -50,7 +51,7 @@ void cache_free(Cache *cache){
 // calcula (so se ainda nao tiver na cache) a cidade de fora mais perta de a
 // uso a distancia ao quadrado pq da a mesma coisa e assim n tenho de usar sqrt (e dizem no enunciado :P)
 // empate fica com o menor id
-static void nearest_outside(int C, int a, int id[], int x[], int y[], Cache *cache){
+void nearest_outside(int C, int a, int id[], int x[], int y[], Cache *cache){
     if(cache->near[a] != 0) return;
 
     int root = find(a, id);
@@ -122,6 +123,27 @@ void task4(int C, int city, int id[], int x[], int y[], Node **head, Cache *cach
     fprintf(f_results, "Task4 %d %d\n\n", city, cache->t4[root]);
 }
 
+void task5(int C, int num_clusters, int id[], int x[], int y[], FILE *f_results){
+    MSTResult *mst = GRAPHgetMST(C, num_clusters, id, x, y);
+    if(mst == NULL) return;
+
+    fprintf(f_results, "Task5 %.2f\n", mst->total_cable);
+    for(int i = 0; i< mst->num_edges; i++){
+        fprintf(f_results, "%d %d %.2f\n", mst->edges[i].v, mst->edges[i].w, mst->edges[i].wt);
+    }
+    fprintf(f_results, "\n");
+}
+
+void task6(int start_city, int C, FILE *f_results) {
+    if(start_city < 1 || start_city > C){
+        fprintf(f_results, "Task6 %d -2\n\n", start_city);
+        return;
+    }
+
+    // o resto da task 6 type shit
+
+}
+
 // lê as tasks do .quests por ordem
 // da 0 se a Task3 ou a Task4 vier sem numero (aquele return 0 q perguntei em civil)
 int all_tasks(FILE *f_quests, FILE *f_results, int C, int num_clusters, int id[], Node **head, int x[], int y[], Cache *cache){
@@ -144,6 +166,8 @@ int all_tasks(FILE *f_quests, FILE *f_results, int C, int num_clusters, int id[]
             int city;
             if(fscanf(f_quests, "%d", &city) != 1) return 0;
             task4(C, city, id, x, y, head, cache, f_results);
+        } else if(strcmp(task_name, "Task5") == 0){
+            task5(C, num_clusters, id, x, y, f_results);
         }
     
     }
