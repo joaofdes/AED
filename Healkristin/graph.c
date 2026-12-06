@@ -21,10 +21,20 @@ struct graph {
 
 MSTResult *mst_cache = NULL; //inicializa a cache em null
 
-/*Função auxiliar para o qsort*/
-int cmp_edge(const void *a, const void *b){
-    const Edge *ea = (const Edge *)a;
-    const Edge *eb = (const Edge *)b;
+/******************************************************************************
+ * cmp_edge ()
+ *
+ * Arguments: a, b - generic pointers to two Edge structures to compare
+ *
+ * Returns: -1 if a < b, 1 if a > b, 0 if equal
+ *
+ * Description: comparison function used by qsort to sort edges in ascending
+ *              order of city v, breaking ties by city w
+ *
+ *****************************************************************************/
+int cmp_edge(void *a, void *b){
+    Edge *ea = (Edge *)a;
+    Edge *eb = (Edge *)b;
 
     if(ea->v < eb->v) return -1;
     if(ea->v > eb->v) return 1;
@@ -35,6 +45,19 @@ int cmp_edge(const void *a, const void *b){
     return 0;
 }
 
+/******************************************************************************
+ * GRAPHinit ()
+ *
+ * Arguments: V - number of clusters in the graph
+ *
+ * Returns: pointer to the allocated graph, or NULL on error
+ * Side-Effects: allocates dynamic memory for the GRAPH structure and the
+ *               contiguous adjacency matrix
+ *
+ * Description: creates and initializes a dense weighted graph with V vertices
+ *              and all distances set to MAX_DIST2
+ *
+ *****************************************************************************/
 GRAPH *GRAPHinit(int V){
     if(V <= 0) return NULL; 
     
@@ -66,6 +89,22 @@ GRAPH *GRAPHinit(int V){
     return G;
 }
 
+/******************************************************************************
+ * GRAPHupdateMinEdge ()
+ *
+ * Arguments: G - pointer to the graph
+ *            c1, c2 - indices of the two clusters to connect 
+ *            dist2 - squared Euclidean distance between the two cities
+ *            city_v, city_w - actual city indices forming the connection
+ *
+ * Returns: (void)
+ * Side-Effects: symmetrically updates the adjacency matrix of G if dist2 is
+ *               smaller than the currently stored distance
+ *
+ * Description: updates the minimum-weight edge between two distinct clusters,
+ *              storing the exact pair of cities that achieves it
+ *
+ *****************************************************************************/
 void GRAPHupdateMinEdge(GRAPH *G, int c1, int c2, long long dist2, int city_v, int city_w){
 
     if(c1 == c2) return;
@@ -81,6 +120,18 @@ void GRAPHupdateMinEdge(GRAPH *G, int c1, int c2, long long dist2, int city_v, i
     }
 }
 
+/******************************************************************************
+ * GRAPHFree ()
+ *
+ * Arguments: G - pointer to the graph to free
+ *
+ * Returns: (void)
+ * 
+ * Side-Effects: frees all dynamic memory associated with graph G
+ *
+ * Description: destroys the adjacency matrix and the graph structure
+ *
+ *****************************************************************************/
 void GRAPHFree(GRAPH *G){
     if(G == NULL) return;
     free(G->adj);
@@ -88,6 +139,19 @@ void GRAPHFree(GRAPH *G){
     free(G);
 }
 
+/******************************************************************************
+ * GRAPHprimMST ()
+ *
+ * Arguments: G - pointer to the inter-cluster graph
+ *
+ * Returns: pointer to an MSTResult with the sorted edges, or NULL on error
+ * 
+ * Side-Effects: allocates dynamic memory for MSTResult and its edges array
+ *
+ * Description: runs Prim's algorithm on G's adjacency matrix, computes the
+ *              total cable length, and sorts the resulting MST edges
+ *
+ *****************************************************************************/
 MSTResult *GRAPHprimMST(GRAPH *G){
     if(G == NULL || G->V <= 0) return NULL;
     
@@ -176,12 +240,39 @@ if(res->edges == NULL || st == NULL || fr == NULL || val == NULL){
     return res;
 }
 
+/******************************************************************************
+ * MSTResultFree ()
+ *
+ * Arguments: res - pointer to the MSTResult structure to free
+ *
+ * Returns: (void)
+ * Side-Effects: frees the dynamic memory of the edges array and res
+ *
+ * Description: destroys a previously allocated MST result structure
+ *
+ *****************************************************************************/
 void MSTResultFree(MSTResult *res){
     if(res == NULL) return;
     free(res->edges);
     free(res);
 }
 
+/******************************************************************************
+ * GRAPHgetMST ()
+ *
+ * Arguments: C - total number of cities
+ *            num_clusters - total number of clusters
+ *            id - compressed Union-Find root array 
+ *            x, y - arrays containing city coordinates 
+ *
+ * Returns: pointer to the cached MSTResult, or NULL on error
+ * Side-Effects: on the first call, builds the graph, calculates the MST, stores
+ *               the result in mst_cache, and frees the temporary graph
+ *
+ * Description: returns the cached MST, calculating it lazily on the first call
+ *              by mapping cluster roots and running Prim's algorithm
+ *
+ *****************************************************************************/
 MSTResult *GRAPHgetMST(int C, int num_clusters, int id[], int x[], int y[]){
     if(mst_cache != NULL) return mst_cache; //Se a MST já tiver construída, skippa isto tudo
 
@@ -239,6 +330,17 @@ MSTResult *GRAPHgetMST(int C, int num_clusters, int id[], int x[], int y[]){
     return mst_cache;
 }
 
+/******************************************************************************
+ * GRAPHfreeMSTCache ()
+ *
+ * Arguments: (none)
+ *
+ * Returns: (void)
+ * Side-Effects: frees the memory pointed to by mst_cache and resets it to NULL
+ *
+ * Description: releases the global MST cache at the end of program execution
+ *
+ *****************************************************************************/
 void GRAPHfreeMSTCache(){
     MSTResultFree(mst_cache);
     mst_cache = NULL;

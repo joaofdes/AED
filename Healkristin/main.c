@@ -8,6 +8,20 @@
 #include "position.h"
 #include "graph.h"
 
+/******************************************************************************
+ * main ()
+ *
+ * Arguments: argc - number of command-line arguments
+ *            argv - array of paths to the .quests, .map, and .position files
+ *
+ * Returns: 0
+ * Side-Effects: opens, creates, and closes files; allocates and frees all
+ *               dynamic data structures used by the program
+ *
+ * Description: validates arguments, loads the map and city positions, builds
+ *              clusters with Union-Find, executes all tasks, and frees memory
+ *
+ *****************************************************************************/
 int main(int argc, char **argv){
     
     if(argc != 4 || !check_extensions(argv)) return 0; 

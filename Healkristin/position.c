@@ -4,6 +4,21 @@
 
 // le o .position pra x[] e y[]
 // da 1 se ta tudo ok e 0 se não (seja por causa do formato, coords fora dos limites, id fora de 1 a C ou repetido, se faltar a cidade)
+/******************************************************************************
+ * read_positions ()
+ *
+ * Arguments: f_pos - input .position file stream
+ *            C - expected total number of cities
+ *            x, y - arrays where city coordinates will be stored 
+ *
+ * Returns: 1 if the file is valid and contains exactly C unique cities within
+ *          bounds, 0 otherwise
+ * Side-Effects: reads from f_pos and populates the x[] and y[] arrays
+ *
+ * Description: reads and validates the map dimensions and all city coordinates
+ *              from the .position file
+ *
+ *****************************************************************************/
 int read_positions(FILE *f_pos, int C, int x[], int y[]){
     int x_max, y_max;
     if(fscanf(f_pos, "%d %d", &x_max, &y_max) != 2) return 0;
