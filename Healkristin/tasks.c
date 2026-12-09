@@ -253,8 +253,6 @@ void task5(int C, int num_clusters, int id[], int x[], int y[], FILE *f_results)
     fprintf(f_results, "\n");
 }
 
-/* ---------------------------- Task6 (esqueleto) ---------------------------- */
-
 /* um passo da rota: que ligacao da MST e em que sentido */
 typedef struct {
     int seg;  /* indice em mst->edges */
@@ -274,7 +272,7 @@ int step_to(const MSTResult *mst, Step s){
     return s.rev ? mst->edges[s.seg].v : mst->edges[s.seg].w;
 }
 
-/* distancia percorrida sem cabo: saltos entre ligacoes + ida e volta a start */
+/* distancia percorrida sem cabo. saltos entre ligacoes + ida e volta a start */
 double route_extra(const MSTResult *mst, const Step *steps, int start, int x[], int y[]){
     double extra = 0.0;
     int pos = start;
@@ -285,14 +283,14 @@ double route_extra(const MSTResult *mst, const Step *steps, int start, int x[], 
     return extra + cdist(pos, start, x, y);
 }
 
-/* um candidato da procura: ligacao, sentido e custo do salto ate la */
+/* um candidato da procura. ligacao, sentido e custo do salto ate la */
 typedef struct {
     int seg;
     int rev;
     double jump;
 } Cand;
 
-/* estado da procura (passado por ponteiro, sem variaveis globais) */
+/* estado da procura (passado por pointer, sem variaveis globais) */
 typedef struct {
     const MSTResult *mst;
     int start;
@@ -305,7 +303,7 @@ typedef struct {
     Cand *cand;       /* candidatos por nivel: o nivel d usa cand[d*2*m ...] */
 } Search;
 
-/* vizinho mais proximo: primeira solucao e cota B */
+/* vizinho mais proximo. primeira solucao e cota B */
 void route_humbleking(Search *s){
     int pos = s->start;
     double cost = 0.0;
@@ -336,7 +334,7 @@ void route_humbleking(Search *s){
     memset(s->visited, 0, s->m * sizeof(int));
 }
 
-/* backtracking: tenta as ligacoes por fazer, mais proximas primeiro, e poda
+/* backtracking: tenta as ligacoes por fazer, mais proximas primeiro, e dá prune
  * quando o custo parcial ja nao melhora a cota B */
 void route_search(Search *s, int depth, int pos, double cost){
     if(depth == s->m){
@@ -348,7 +346,7 @@ void route_search(Search *s, int depth, int pos, double cost){
         return;
     }
 
-    Cand *c = s->cand + (size_t)depth * 2 * s->m;
+    Cand *c = s->cand + (int)depth * 2 * s->m;
     int n = 0;
 
     for(int i = 0; i < s->m; i++){
