@@ -32,9 +32,9 @@ MSTResult *mst_cache = NULL; //inicializa a cache em null
  *              order of city v, breaking ties by city w
  *
  *****************************************************************************/
-int cmp_edge(void *a, void *b){
-    Edge *ea = (Edge *)a;
-    Edge *eb = (Edge *)b;
+int cmp_edge(const void *a, const void *b){
+    const Edge *ea = (const Edge *)a;
+    const Edge *eb = (const Edge *)b;
 
     if(ea->v < eb->v) return -1;
     if(ea->v > eb->v) return 1;

@@ -1,24 +1,27 @@
 TARGET = healkristin
 CC = gcc
 CFLAGS = -Wall -std=c99 -O3
-OBJS = main.o tasks.o list.o aux.o union_find.o position.o
+OBJS = main.o tasks.o list.o aux.o union_find.o position.o graph.o
 TEST_DIR ?= BabyOnes
 TEST_DIRS = BabyOnes ChildOnes PreTeenOnes TeenOnes
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) $(OBJS) -o $(TARGET)
+	$(CC) $(CFLAGS) $(OBJS) -o $(TARGET) -lm
 
-main.o: main.c position.h tasks.h
+main.o: main.c position.h tasks.h graph.h
 	$(CC) $(CFLAGS) -c main.c -o main.o 
 
 position.o: position.c position.h
 	$(CC) $(CFLAGS) -c position.c -o position.o
 
-tasks.o: tasks.c tasks.h union_find.h
+tasks.o: tasks.c tasks.h union_find.h graph.h
 	$(CC) $(CFLAGS) -c tasks.c -o tasks.o
 
 aux.o: aux.c aux.h 
 	$(CC) $(CFLAGS) -c aux.c -o aux.o
+
+graph.o: graph.c graph.h
+	$(CC) $(CFLAGS) -c graph.c -o graph.o
 
 list.o: list.c list.h
 	$(CC) $(CFLAGS) -c list.c -o list.o

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 #include "tasks.h"
 #include "union_find.h"
 #include "graph.h"
@@ -252,14 +253,204 @@ void task5(int C, int num_clusters, int id[], int x[], int y[], FILE *f_results)
     fprintf(f_results, "\n");
 }
 
-void task6(int start_city, int C, FILE *f_results) {
+/* ---------------------------- Task6 (esqueleto) ---------------------------- */
+
+/* um passo da rota: que ligacao da MST e em que sentido */
+typedef struct {
+    int seg;  /* indice em mst->edges */
+    int rev;  /* 0: v -> w, 1: w -> v */
+} Step;
+
+double cdist(int i, int j, int x[], int y[]){
+    long long dx = x[i] - x[j], dy = y[i] - y[j];
+    return sqrt((double)(dx*dx + dy*dy));
+}
+
+int step_from(const MSTResult *mst, Step s){
+    return s.rev ? mst->edges[s.seg].w : mst->edges[s.seg].v;
+}
+
+int step_to(const MSTResult *mst, Step s){
+    return s.rev ? mst->edges[s.seg].v : mst->edges[s.seg].w;
+}
+
+/* distancia percorrida sem cabo: saltos entre ligacoes + ida e volta a start */
+double route_extra(const MSTResult *mst, const Step *steps, int start, int x[], int y[]){
+    double extra = 0.0;
+    int pos = start;
+    for(int i = 0; i < mst->num_edges; i++){
+        extra += cdist(pos, step_from(mst, steps[i]), x, y);
+        pos = step_to(mst, steps[i]);
+    }
+    return extra + cdist(pos, start, x, y);
+}
+
+/* um candidato da procura: ligacao, sentido e custo do salto ate la */
+typedef struct {
+    int seg;
+    int rev;
+    double jump;
+} Cand;
+
+/* estado da procura (passado por ponteiro, sem variaveis globais) */
+typedef struct {
+    const MSTResult *mst;
+    int start;
+    int *x, *y;
+    int m;            /* numero de ligacoes */
+    int *visited;     /* visited[i] = 1 se a ligacao i ja foi feita */
+    Step *cur;        /* rota em construcao */
+    Step *best;       /* melhor rota ate agora */
+    double best_cost; /* cota B: custo da melhor rota (so saltos) */
+    Cand *cand;       /* candidatos por nivel: o nivel d usa cand[d*2*m ...] */
+} Search;
+
+/* vizinho mais proximo: primeira solucao e cota B */
+void route_humbleking(Search *s){
+    int pos = s->start;
+    double cost = 0.0;
+
+    for(int d = 0; d < s->m; d++){
+        int bs = -1, br = 0;
+        double bj = 0.0;
+
+        for(int i = 0; i < s->m; i++){
+            if(s->visited[i]) continue;
+            for(int r = 0; r < 2; r++){
+                Step st = {i, r};
+                double j = cdist(pos, step_from(s->mst, st), s->x, s->y);
+                if(bs == -1 || j < bj){
+                    bs = i; br = r; bj = j;
+                }
+            }
+        }
+
+        Step chosen = {bs, br};
+        s->visited[bs] = 1;
+        s->best[d] = chosen;
+        cost += bj;
+        pos = step_to(s->mst, chosen);
+    }
+
+    s->best_cost = cost + cdist(pos, s->start, s->x, s->y);
+    memset(s->visited, 0, s->m * sizeof(int));
+}
+
+/* backtracking: tenta as ligacoes por fazer, mais proximas primeiro, e poda
+ * quando o custo parcial ja nao melhora a cota B */
+void route_search(Search *s, int depth, int pos, double cost){
+    if(depth == s->m){
+        double total = cost + cdist(pos, s->start, s->x, s->y);
+        if(total < s->best_cost - 1e-9){
+            s->best_cost = total;
+            memcpy(s->best, s->cur, s->m * sizeof(Step));
+        }
+        return;
+    }
+
+    Cand *c = s->cand + (size_t)depth * 2 * s->m;
+    int n = 0;
+
+    for(int i = 0; i < s->m; i++){
+        if(s->visited[i]) continue;
+        for(int r = 0; r < 2; r++){
+            Step st = {i, r};
+            c[n].seg = i;
+            c[n].rev = r;
+            c[n].jump = cdist(pos, step_from(s->mst, st), s->x, s->y);
+            n++;
+        }
+    }
+
+    /* insercao: ordena por salto crescente */
+    for(int a = 1; a < n; a++){
+        Cand t = c[a];
+        int b = a - 1;
+        while(b >= 0 && c[b].jump > t.jump){
+            c[b+1] = c[b];
+            b--;
+        }
+        c[b+1] = t;
+    }
+
+    for(int k = 0; k < n; k++){
+        double nc = cost + c[k].jump;
+        if(nc >= s->best_cost - 1e-9) break;   /* os seguintes sao ainda piores */
+
+        Step st = {c[k].seg, c[k].rev};
+        s->visited[st.seg] = 1;
+        s->cur[depth] = st;
+        route_search(s, depth + 1, step_to(s->mst, st), nc);
+        s->visited[st.seg] = 0;
+    }
+}
+
+/* escolhe ordem e sentido das ligacoes: guloso para a cota, backtracking para o otimo.
+ * Se faltar memoria fica a rota por defeito (ordem da MST, valida mas nao otima). */
+void solve_route(const MSTResult *mst, int start, int x[], int y[], Step *steps){
+    int m = mst->num_edges;
+
+    for(int i = 0; i < m; i++){
+        steps[i].seg = i;
+        steps[i].rev = 0;
+    }
+    if(m == 0) return;
+
+    Search s;
+    s.mst = mst;
+    s.start = start;
+    s.x = x;
+    s.y = y;
+    s.m = m;
+    s.visited = (int*)calloc(m, sizeof(int));
+    s.cur = (Step*)malloc(m * sizeof(Step));
+    s.best = (Step*)malloc(m * sizeof(Step));
+    s.cand = (Cand*)malloc((size_t)m * 2 * m * sizeof(Cand));
+
+    if(s.visited && s.cur && s.best && s.cand){
+        route_humbleking(&s);
+        route_search(&s, 0, start, 0.0);
+        memcpy(steps, s.best, m * sizeof(Step));
+    }
+
+    free(s.visited);
+    free(s.cur);
+    free(s.best);
+    free(s.cand);
+}
+
+/* escreve a rota; um salto so aparece se as cidades forem diferentes */
+void print_route(FILE *f_results, const MSTResult *mst, const Step *steps, int start, int x[], int y[]){
+    int pos = start;
+    for(int i = 0; i < mst->num_edges; i++){
+        int from = step_from(mst, steps[i]);
+        int to = step_to(mst, steps[i]);
+        if(pos != from) fprintf(f_results, "%d %d %.2f\n", pos, from, cdist(pos, from, x, y));
+        fprintf(f_results, "%d %d %.2f\n", from, to, mst->edges[steps[i].seg].wt);
+        pos = to;
+    }
+    if(pos != start) fprintf(f_results, "%d %d %.2f\n", pos, start, cdist(pos, start, x, y));
+}
+
+void task6(int start_city, int C, int num_clusters, int id[], int x[], int y[], FILE *f_results) {
     if(start_city < 1 || start_city > C){
         fprintf(f_results, "Task6 %d -2\n\n", start_city);
         return;
     }
 
-    // o resto da task 6 type shit
+    MSTResult *mst = GRAPHgetMST(C, num_clusters, id, x, y);
+    if(mst == NULL) return;
 
+    Step *steps = (Step*)malloc((mst->num_edges > 0 ? mst->num_edges : 1) * sizeof(Step));
+    if(steps == NULL) return;
+
+    solve_route(mst, start_city, x, y, steps);
+
+    fprintf(f_results, "Task6 %.2f\n", route_extra(mst, steps, start_city, x, y));
+    print_route(f_results, mst, steps, start_city, x, y);
+    fprintf(f_results, "\n");
+
+    free(steps);
 }
 
 /******************************************************************************
@@ -304,6 +495,11 @@ int all_tasks(FILE *f_quests, FILE *f_results, int C, int num_clusters, int id[]
             task4(C, city, id, x, y, head, cache, f_results);
         } else if(strcmp(task_name, "Task5") == 0){
             task5(C, num_clusters, id, x, y, f_results);
+
+        } else if(strcmp(task_name, "Task6") == 0){
+            int city;
+            if(fscanf(f_quests, "%d", &city) != 1) return 0;
+            task6(city, C, num_clusters, id, x, y, f_results);
         }
     
     }
