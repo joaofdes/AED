@@ -21,27 +21,27 @@
  *****************************************************************************/
 int read_positions(FILE *f_pos, int C, int x[], int y[]){
     int x_max, y_max;
-    if(fscanf(f_pos, "%d %d", &x_max, &y_max) != 2) return 0;
-    if(x_max < 1 || y_max < 1) return 0;
+    if(fscanf(f_pos, "%d %d", &x_max, &y_max) != 2) return 0;  // 1a linha: tamanho do mapa
+    if(x_max < 1 || y_max < 1) return 0;  // mapa invalido
 
-    int *seen = (int*)calloc(C+1, sizeof(int));
-    int count = 0, city, cx, cy, n;
-    int ok = 1;
+    int *seen = (int*)calloc(C+1, sizeof(int));  // seen[c]=1 se a cidade c ja apareceu (apanha repetidas)
+    int count = 0, city, cx, cy, n;  // count = cidades lidas
+    int ok = 1;  // fica 0 se algo falhar
 
-    while((n = fscanf(f_pos, "%d %d %d", &city, &cx, &cy)) == 3){
-        if(city < 1 || city > C || seen[city] ||
-           cx < 1 || cx > x_max || cy < 1 || cy > y_max){
+    while((n = fscanf(f_pos, "%d %d %d", &city, &cx, &cy)) == 3){  // le cidade a cidade ate acabar
+        if(city < 1 || city > C || seen[city] ||  // id invalido ou repetido
+           cx < 1 || cx > x_max || cy < 1 || cy > y_max){  // ou coords fora do mapa
             ok = 0;
             break;
         }
-        seen[city] = 1;
-        x[city] = cx;
+        seen[city] = 1;  // marca como vista
+        x[city] = cx;  // guarda
         y[city] = cy;
-        count++;
+        count++;  // mais uma
     }
 
-    if(ok && (n != EOF || count != C)) ok = 0;
+    if(ok && (n != EOF || count != C)) ok = 0;  // tem d acabar no EOF e ter as C cidades todas
 
-    free(seen);
+    free(seen);  // ja n e preciso
     return ok;
 }

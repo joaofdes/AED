@@ -17,9 +17,9 @@
  *
  *****************************************************************************/
 void build_lists(int C, int id[], Node **head, Node **tail) {
-    for(int i = 1; i <= C; i++) {
-        int root = find(i, id);
-        tails(&head[root], &tail[root], i);
+    for(int i = 1; i <= C; i++) {  // todas as cidades
+        int root = find(i, id);  // raiz = id do cluster da cidade i
+        tails(&head[root], &tail[root], i);  // mete no fim da lista do cluster (sai ordenado pq i cresce)
     }
 }
 
@@ -38,16 +38,16 @@ void build_lists(int C, int id[], Node **head, Node **tail) {
  *
  *****************************************************************************/
 void tails(Node **head, Node **tail, int city){
-    Node *new = (Node *)malloc(sizeof(Node));
+    Node *new = (Node *)malloc(sizeof(Node));  // no novo
     new->city_id = city;
-    new->next = NULL;
+    new->next = NULL;  // vai ser o ultimo
 
-    if(*head==NULL){
+    if(*head==NULL){  // lista vazia: o no e cabeca e cauda
         *head = new;
         *tail = new;
     } else{
-        (*tail)->next =new;
-        *tail = new;
+        (*tail)->next =new;  // liga ao fim
+        *tail = new;  // e passa a ser a nova cauda
     }
     return;
 }
@@ -67,12 +67,12 @@ void tails(Node **head, Node **tail, int city){
  *****************************************************************************/
 void free_lists(Node **head, int C){
 
-    for(int i=1; i<=C; i++){
+    for(int i=1; i<=C; i++){  // cada lista (so as raizes tem nos)
         Node *current = head[i];
         while(current != NULL){
-            Node *temp = current;
+            Node *temp = current;  // guarda p/ libertar dps de avancar
             current = current->next;
-            free(temp);
+            free(temp);  // liberta o no
         }
     }
 }

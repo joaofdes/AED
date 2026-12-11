@@ -17,8 +17,8 @@
  *****************************************************************************/
 int extension(char *filename, char *ext){
     char *dot = strrchr(filename, '.'); //strrchr procura a ultima aparicao de '.' no filename, o filename é um pointer que aponta para o inicio do filename e percorre-o
-    if(!dot) return 0;
-    return strcmp(dot, ext) == 0;
+    if(!dot) return 0;  // sem ponto = sem extensao, n serve
+    return strcmp(dot, ext) == 0;  // compara a partir do ponto, 0 = iguais
 }
 
 /******************************************************************************
@@ -34,7 +34,7 @@ int extension(char *filename, char *ext){
  *
  *****************************************************************************/
 int check_extensions(char **argv) {
-    return extension(argv[1], ".quests") && extension(argv[2], ".map") && extension(argv[3], ".position");
+    return extension(argv[1], ".quests") && extension(argv[2], ".map") && extension(argv[3], ".position");  // os 3 tem d bater certo senao sai
 }
 
 /******************************************************************************
@@ -51,13 +51,13 @@ int check_extensions(char **argv) {
  *****************************************************************************/
 FILE* create_results(char *quests_filename){
     
-    char results_name[100];
-    strcpy(results_name, quests_filename);
+    char results_name[100];  // buffer p/ o nome novo (100 chega)
+    strcpy(results_name, quests_filename);  // copia o nome do .quests
     
-    char *dot_ext = strrchr(results_name, '.');
-    if(dot_ext != NULL) strcpy(dot_ext,".results");
+    char *dot_ext = strrchr(results_name, '.');  // acha o ultimo ponto
+    if(dot_ext != NULL) strcpy(dot_ext,".results");  // troca .quests por .results
 
-    return fopen(results_name, "w");
+    return fopen(results_name, "w");  // abre p/ escrita (apaga se ja existir)
 }
 
 /******************************************************************************
@@ -73,8 +73,8 @@ FILE* create_results(char *quests_filename){
  *
  *****************************************************************************/
 void close_files(FILE *f1, FILE *f2, FILE *f3, FILE *f4) {
-    if(f1) fclose(f1);
-    if(f2) fclose(f2);
+    if(f1) fclose(f1);  // so fecha os q n sao NULL
+    if(f2) fclose(f2);  // idem
     if(f3) fclose(f3);
     if(f4) fclose(f4);
 }

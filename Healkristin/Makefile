@@ -8,13 +8,13 @@ TEST_DIRS = BabyOnes ChildOnes PreTeenOnes TeenOnes
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) $(OBJS) -o $(TARGET) -lm
 
-main.o: main.c position.h tasks.h graph.h
+main.o: main.c aux.h union_find.h list.h tasks.h position.h graph.h
 	$(CC) $(CFLAGS) -c main.c -o main.o 
 
 position.o: position.c position.h
 	$(CC) $(CFLAGS) -c position.c -o position.o
 
-tasks.o: tasks.c tasks.h union_find.h graph.h
+tasks.o: tasks.c tasks.h list.h union_find.h graph.h
 	$(CC) $(CFLAGS) -c tasks.c -o tasks.o
 
 aux.o: aux.c aux.h 
@@ -23,35 +23,14 @@ aux.o: aux.c aux.h
 graph.o: graph.c graph.h
 	$(CC) $(CFLAGS) -c graph.c -o graph.o
 
-list.o: list.c list.h
+list.o: list.c list.h union_find.h
 	$(CC) $(CFLAGS) -c list.c -o list.o
 
 union_find.o: union_find.c union_find.h
 	$(CC) $(CFLAGS) -c union_find.c -o union_find.o
 
-# corre todos os testes das duas pastas, acho q n funciona super bem lowkey
-test-all1: $(TARGET)
-	@for d in $(TEST_DIRS); do \
-		for f in $$d/*.quests; do \
-			base=$${f%.quests}; \
-			echo "A executar teste: $$base"; \
-			./$(TARGET) $$base.quests $$base.map $$base.position; \
-		done; \
-	done
-
-# corre os testes duma pasta em específico, usas tipo make test-dir TEST_DIR=ChildOnes
-test-dir: $(TARGET)
-	@for f in $(TEST_DIR)/*.quests; do \
-		base=$${f%.quests}; \
-		echo "A executar teste: $$base"; \
-		./$(TARGET) $$base.quests $$base.map $$base.position; \
-	done
-
-# corre um teste, make run t=Child01 TEST_DIR=ChildOnes
-run: $(TARGET)
-	./$(TARGET) $(TEST_DIR)/$(t).quests $(TEST_DIR)/$(t).map $(TEST_DIR)/$(t).position
-
-test-all2: $(TARGET)
+# corre todos os testes das pastas em TEST_DIRS
+test-all: $(TARGET)
 	@for d in $(TEST_DIRS); do \
 		[ -d "$$d" ] || continue; \
 		for f in "$$d"/*.quests; do \
@@ -62,6 +41,7 @@ test-all2: $(TARGET)
 		done; \
 	done
 
+# corre os testes duma pasta, ex: make test-dir TEST_DIR=ChildOnes
 test-dir: $(TARGET)
 	@for f in "$(TEST_DIR)"/*.quests; do \
 		[ -f "$$f" ] || continue; \
@@ -115,6 +95,8 @@ diff-all: test-all
 			fi; \
 		done; \
 	done
+
+.PHONY: test-all test-dir run run-n diff-dir diff-all clean clean-results
 
 clean:
 	rm -f $(OBJS) $(TARGET)
