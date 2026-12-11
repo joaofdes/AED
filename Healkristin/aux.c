@@ -1,5 +1,6 @@
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "aux.h"
 
 /******************************************************************************
@@ -43,21 +44,26 @@ int check_extensions(char **argv) {
  * Arguments: quests_filename - path/name of the input .quests file
  *
  * Returns: pointer to the opened .results file stream, or NULL on error
- * Side-Effects: creates or truncates the output .results file on disk
+ * Side-Effects: creates or truncates the output .results file on disk;
+ *               allocates and frees a temporary buffer for the new name
  *
  * Description: replaces the ".quests" extension with ".results" and opens the
- *              resulting file in write mode
+ *              resulting file in write mode (no limit on the path length)
  *
  *****************************************************************************/
 FILE* create_results(char *quests_filename){
     
-    char results_name[100];  // buffer p/ o nome novo (100 chega)
+    // tamanho certo p/ qualquer path: nome + ".results" + '\0' (antes era char[100])
+    char *results_name = (char*)malloc(strlen(quests_filename) + strlen(".results") + 1);
+    if(results_name == NULL) return NULL;  // malloc falhou -> main trata como erro
     strcpy(results_name, quests_filename);  // copia o nome do .quests
     
     char *dot_ext = strrchr(results_name, '.');  // acha o ultimo ponto
     if(dot_ext != NULL) strcpy(dot_ext,".results");  // troca .quests por .results
 
-    return fopen(results_name, "w");  // abre p/ escrita (apaga se ja existir)
+    FILE *f = fopen(results_name, "w");  // abre p/ escrita (apaga se ja existir)
+    free(results_name);  // o nome ja n e preciso
+    return f;
 }
 
 /******************************************************************************

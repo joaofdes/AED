@@ -6,9 +6,8 @@ typedef struct Node {
     struct Node *next;
 } Node;
 
-void tails(Node **head, Node **tail, int city);
+int tails(Node **head, Node **tail, int city);
 void free_lists(Node **head, int C);
-void build_lists(int C, int id[], Node **head, Node **tail);
 
 
 #endif

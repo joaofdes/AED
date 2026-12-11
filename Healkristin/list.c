@@ -1,27 +1,5 @@
 #include <stdlib.h>
 #include "list.h"
-#include "union_find.h"
-
-/******************************************************************************
- * build_lists ()
- *
- * Arguments: C - total number of cities
- *            id - Union-Find array
- *            head, tail - arrays of linked list heads and tails per cluster
- *
- * Returns: (void)
- * Side-Effects: allocates linked list nodes, updates head and tail, and
- *               applies path compression to id via find
- *
- * Description: builds a linked list containing all cities of each cluster
- *
- *****************************************************************************/
-void build_lists(int C, int id[], Node **head, Node **tail) {
-    for(int i = 1; i <= C; i++) {  // todas as cidades
-        int root = find(i, id);  // raiz = id do cluster da cidade i
-        tails(&head[root], &tail[root], i);  // mete no fim da lista do cluster (sai ordenado pq i cresce)
-    }
-}
 
 /******************************************************************************
  * tails ()
@@ -30,15 +8,16 @@ void build_lists(int C, int id[], Node **head, Node **tail) {
  *            tail - pointer to the cluster linked list tail
  *            city - index of the city to append to the list
  *
- * Returns: (void)
+ * Returns: 1 on success, 0 if memory allocation fails
  * Side-Effects: allocates dynamic memory for a new Node and updates *head and
  *               *tail
  *
  * Description: inserts a city at the end of a cluster's linked list
  *
  *****************************************************************************/
-void tails(Node **head, Node **tail, int city){
+int tails(Node **head, Node **tail, int city){
     Node *new = (Node *)malloc(sizeof(Node));  // no novo
+    if(new == NULL) return 0;  // malloc falhou, a lista fica como estava
     new->city_id = city;
     new->next = NULL;  // vai ser o ultimo
 
@@ -49,7 +28,7 @@ void tails(Node **head, Node **tail, int city){
         (*tail)->next =new;  // liga ao fim
         *tail = new;  // e passa a ser a nova cauda
     }
-    return;
+    return 1;
 }
 
 /******************************************************************************

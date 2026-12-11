@@ -25,6 +25,7 @@ int read_positions(FILE *f_pos, int C, int x[], int y[]){
     if(x_max < 1 || y_max < 1) return 0;  // mapa invalido
 
     int *seen = (int*)calloc(C+1, sizeof(int));  // seen[c]=1 se a cidade c ja apareceu (apanha repetidas)
+    if(seen == NULL) return 0;  // malloc falhou
     int count = 0, city, cx, cy, n;  // count = cidades lidas
     int ok = 1;  // fica 0 se algo falhar
 

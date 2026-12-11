@@ -23,7 +23,7 @@ aux.o: aux.c aux.h
 graph.o: graph.c graph.h
 	$(CC) $(CFLAGS) -c graph.c -o graph.o
 
-list.o: list.c list.h union_find.h
+list.o: list.c list.h
 	$(CC) $(CFLAGS) -c list.c -o list.o
 
 union_find.o: union_find.c union_find.h

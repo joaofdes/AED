@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include "aux.h" 
 #include "union_find.h"
 #include "list.h"
@@ -44,6 +43,11 @@ int main(int argc, char **argv){
 
     int *x = (int*)calloc(C+1, sizeof(int));  // coords, indice 1..C (o 0 n se usa)
     int *y = (int*)calloc(C+1, sizeof(int));  // idem p/ y
+    if(x == NULL || y == NULL){  // malloc falhou
+        close_files(f_map, f_pos, f_quests, f_results);
+        free(x); free(y);  // free(NULL) n faz mal
+        return 0;
+    }
 
     // se as posicoes tao mal sai logo sem criar o results
     if(!read_positions(f_pos, C, x, y)){  // valida o .position todo
@@ -61,35 +65,39 @@ int main(int argc, char **argv){
 
     int *id = (int*)malloc((C+1)*sizeof(int));  // pai de cada cidade (union-find)
     int *sz = (int*)malloc((C+1)*sizeof(int));  // tamanho de cada arvore
-    int num_clusters = C;  // no inicio cada cidade e um cluster
-
-    for(int i=1; i<=C; i++){
-        id[i] = i;  // cada uma e raiz de si propria
-        sz[i] = 1;  // arvore so c/ ela
-    }
-
-    int u, v;
-    for(int i=1; i<=L; i++){  // todas as ligacoes do .map
-        fscanf(f_map, "%d %d", &u, &v);  // le uma ligacao
-        union_sets(u, v, id, sz, &num_clusters);  // junta os clusters de u e v
-    }
-
     Node **head = (Node**)calloc(C+1, sizeof(Node*));  // listas de cidades por cluster (indice = raiz)
     Node **tail = (Node**)calloc(C+1, sizeof(Node*));  // cauda p/ inserir no fim em O(1)
+    Cache *cache = cache_create(C);  // cache das tasks 3 e 4
+    int ok = (id != NULL && sz != NULL && head != NULL && tail != NULL && cache != NULL);  // 0 = algum malloc falhou, salta p/ a limpeza
+    int num_clusters = C;  // no inicio cada cidade e um cluster
 
-    for(int i = 1; i<=C; i++){  // constroi as listas
-        int root = find(i, id);  // raiz do cluster de i
-        tails(&head[root], &tail[root], i);  // i crescente -> listas ja saem ordenadas
+    if(ok){
+        for(int i=1; i<=C; i++){
+            id[i] = i;  // cada uma e raiz de si propria
+            sz[i] = 1;  // arvore so c/ ela
+        }
+
+        int u, v;
+        for(int i=1; i<=L; i++){  // todas as ligacoes do .map
+            fscanf(f_map, "%d %d", &u, &v);  // le uma ligacao
+            union_sets(u, v, id, sz, &num_clusters);  // junta os clusters de u e v
+        }
+
+        for(int i = 1; i<=C; i++){  // constroi as listas
+            int root = find(i, id);  // raiz do cluster de i
+            if(!tails(&head[root], &tail[root], i)){  // i crescente -> listas ja saem ordenadas
+                ok = 0;  // malloc de um no falhou
+                break;
+            }
+        }
     }
 
-    Cache *cache = cache_create(C);  // cache das tasks 3 e 4
-
-    all_tasks(f_quests, f_results, C, num_clusters, id, head, x, y, cache);  // faz as tasks todas do .quests
+    if(ok) all_tasks(f_quests, f_results, C, num_clusters, id, head, x, y, cache);  // faz as tasks todas do .quests
     
     close_files(f_map, f_pos, f_quests, f_results);  // fecha tudo
     
-    free_lists(head, C);  // limpeza
-    cache_free(cache);
+    if(head != NULL) free_lists(head, C);  // limpeza (os nos q chegaram a ser criados)
+    cache_free(cache);  // aceita NULL
     GRAPHfreeMSTCache();  // liberta a MST guardada (task5/6)
 
     free(id); 

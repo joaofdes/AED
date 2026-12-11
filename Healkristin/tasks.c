@@ -38,8 +38,9 @@ void task1(int num_clusters, FILE *f_results) {
  *
  *****************************************************************************/
 void task2(int C, int num_clusters,int id[], Node **head, FILE *f_results){
-    fprintf(f_results, "Task2 %d\n", num_clusters);
     int *printed = (int*)calloc(C+1, sizeof(int));  // printed[raiz]=1 qd o cluster ja foi escrito
+    if(printed == NULL) return;  // malloc falhou
+    fprintf(f_results, "Task2 %d\n", num_clusters);
 
     for(int i = 1; i<=C; i++){  // i crescente -> clusters por ordem da menor cidade
         int root = find(i, id);
@@ -66,7 +67,7 @@ void task2(int C, int num_clusters,int id[], Node **head, FILE *f_results){
  *
  * Arguments: C - total number of cities
  *
- * Returns: pointer to the initialized Cache structure
+ * Returns: pointer to the initialized Cache structure, or NULL on error
  * Side-Effects: allocates dynamic memory for Cache and the near, dist, and t4
  *               arrays
  *
@@ -75,9 +76,14 @@ void task2(int C, int num_clusters,int id[], Node **head, FILE *f_results){
  *****************************************************************************/
 Cache *cache_create(int C){
     Cache *cache = (Cache*)malloc(sizeof(Cache));
+    if(cache == NULL) return NULL;  // malloc falhou
     cache->near = (int*)calloc(C+1, sizeof(int));  // 0 = ainda n calculado
     cache->dist = (long long*)calloc(C+1, sizeof(long long));  // dist^2 ate essa
     cache->t4 = (int*)calloc(C+1, sizeof(int));  // resposta da task4 por raiz
+    if(cache->near == NULL || cache->dist == NULL || cache->t4 == NULL){  // algum falhou
+        cache_free(cache);  // liberta o q deu (free(NULL) n faz mal)
+        return NULL;
+    }
     return cache;
 }
 
@@ -87,12 +93,14 @@ Cache *cache_create(int C){
  * Arguments: cache - pointer to the Cache structure to free
  *
  * Returns: (void)
- * Side-Effects: frees all dynamic memory associated with cache
+ * Side-Effects: frees all dynamic memory associated with cache (does nothing
+ *               if cache is NULL)
  *
  * Description: destroys the auxiliary cache used by Tasks 3 and 4
  *
  *****************************************************************************/
 void cache_free(Cache *cache){
+    if(cache == NULL) return;  // nd p/ libertar
     free(cache->near);
     free(cache->dist);
     free(cache->t4);

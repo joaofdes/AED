@@ -54,6 +54,7 @@ int cmp_edge(const void *a, const void *b){
  * Side-Effects: allocates dynamic memory for the GRAPH structure and the
  *               contiguous adjacency matrix
  *
+ * 
  * Description: creates and initializes a dense weighted graph with V vertices
  *              and all distances set to MAX_DIST2
  *

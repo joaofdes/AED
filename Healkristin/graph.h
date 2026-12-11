@@ -1,8 +1,6 @@
 #ifndef GRAPH_H
 #define GRAPH_H
 
-#include <float.h>
-#define maxWT DBL_MAX
 
 /*
 - Struct para ligação entre duas cidades por cabo
