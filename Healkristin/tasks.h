@@ -6,10 +6,12 @@
 
 void task1(int num_clusters, FILE *f_results);
 void task2(int C, int num_clusters, int id[], Node **head, FILE *f_results);
-// guarda o q ja foi calculado pra nao repetir contas
-// near[a]: cidade de fora mais perto de a (0 = ainda nao calculei, -2 = nao ha)
-// dist[a]: distancia ao quadrado ate essa cidade
-// t4[root]: resposta da task4 desse cluster (0 = ainda nao calculei)
+
+/* Memoization cache for Tasks 3 and 4:
+ * near[a]:  closest external city to city a (0 = uncomputed, -2 = none)
+ * dist[a]:  squared distance to near[a]
+ * t4[root]: Task 4 answer for the cluster rooted at root (0 = uncomputed)
+ */
 typedef struct {
     int *near;
     long long *dist;

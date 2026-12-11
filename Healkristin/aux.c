@@ -53,16 +53,16 @@ int check_extensions(char **argv) {
  *****************************************************************************/
 FILE* create_results(char *quests_filename){
     
-    // tamanho certo p/ qualquer path: nome + ".results" + '\0' (antes era char[100])
+    // Allocate dynamically to support arbitrary path lengths
     char *results_name = (char*)malloc(strlen(quests_filename) + strlen(".results") + 1);
-    if(results_name == NULL) return NULL;  // malloc falhou -> main trata como erro
-    strcpy(results_name, quests_filename);  // copia o nome do .quests
+    if(results_name == NULL) return NULL;  
+    strcpy(results_name, quests_filename);  
     
-    char *dot_ext = strrchr(results_name, '.');  // acha o ultimo ponto
-    if(dot_ext != NULL) strcpy(dot_ext,".results");  // troca .quests por .results
+    char *dot_ext = strrchr(results_name, '.');  
+    if(dot_ext != NULL) strcpy(dot_ext,".results");  
 
-    FILE *f = fopen(results_name, "w");  // abre p/ escrita (apaga se ja existir)
-    free(results_name);  // o nome ja n e preciso
+    FILE *f = fopen(results_name, "w");  
+    free(results_name);  
     return f;
 }
 
@@ -79,8 +79,8 @@ FILE* create_results(char *quests_filename){
  *
  *****************************************************************************/
 void close_files(FILE *f1, FILE *f2, FILE *f3, FILE *f4) {
-    if(f1) fclose(f1);  // so fecha os q n sao NULL
-    if(f2) fclose(f2);  // idem
+    if(f1) fclose(f1);  
+    if(f2) fclose(f2);  
     if(f3) fclose(f3);
     if(f4) fclose(f4);
 }

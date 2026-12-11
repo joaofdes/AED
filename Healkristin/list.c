@@ -16,17 +16,17 @@
  *
  *****************************************************************************/
 int tails(Node **head, Node **tail, int city){
-    Node *new = (Node *)malloc(sizeof(Node));  // no novo
-    if(new == NULL) return 0;  // malloc falhou, a lista fica como estava
+    Node *new = (Node *)malloc(sizeof(Node));  
+    if(new == NULL) return 0;  
     new->city_id = city;
-    new->next = NULL;  // vai ser o ultimo
+    new->next = NULL;  
 
-    if(*head==NULL){  // lista vazia: o no e cabeca e cauda
+    if(*head==NULL){  
         *head = new;
         *tail = new;
     } else{
-        (*tail)->next =new;  // liga ao fim
-        *tail = new;  // e passa a ser a nova cauda
+        (*tail)->next =new;  
+        *tail = new; 
     }
     return 1;
 }
@@ -46,12 +46,13 @@ int tails(Node **head, Node **tail, int city){
  *****************************************************************************/
 void free_lists(Node **head, int C){
 
-    for(int i=1; i<=C; i++){  // cada lista (so as raizes tem nos)
+    // Only cluster root indices hold non-empty lists
+    for(int i=1; i<=C; i++){ 
         Node *current = head[i];
         while(current != NULL){
-            Node *temp = current;  // guarda p/ libertar dps de avancar
+            Node *temp = current;  
             current = current->next;
-            free(temp);  // liberta o no
+            free(temp);  
         }
     }
 }

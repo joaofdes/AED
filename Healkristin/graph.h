@@ -2,10 +2,7 @@
 #define GRAPH_H
 
 
-/*
-- Struct para ligação entre duas cidades por cabo
-- Dist do cabo = wt
-*/
+// Cable connection between two cities with Euclidean length wt
 typedef struct {
     int v;
     int w;
@@ -13,8 +10,8 @@ typedef struct {
 } Edge;
 
 typedef struct {
-    Edge *edges; /*vetor com todas as edges do MST ordenadas*/
-    int num_edges; /*nº de ligações para restaurar na task 6*/
+    Edge *edges; // Sorted array of MST edges
+    int num_edges; // Number of cables to restore in Task 6
     double total_cable;
 } MSTResult;
 

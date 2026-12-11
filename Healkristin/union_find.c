@@ -14,9 +14,9 @@
  *
  *****************************************************************************/
 int find(int i, int id[]){
-    if(i==id[i]) return i;  // e a propria raiz
+    if(i == id[i]) return i;
     
-    return id[i] = find(id[i], id); //Compression 
+    return id[i] = find(id[i], id); // Path compression
 }
 
 /******************************************************************************
@@ -35,18 +35,18 @@ int find(int i, int id[]){
  *
  *****************************************************************************/
 void union_sets(int p, int q, int id[], int sz[], int *num_clusters){
-    int root_p = find(p, id);  // raizes dos dois
+    int root_p = find(p, id);
     int root_q = find(q, id);
 
-    if(root_p == root_q) return;  // ja tao no mm cluster, nd a fazer
+    if(root_p == root_q) return;
 
-    if(sz[root_q]<sz[root_p]){  // o + pequeno fica debaixo do maior (arvore + baixa)
-        id[root_q] = root_p;  // q vai p/ debaixo do p
-        sz[root_p] += sz[root_q];  // p fica maior
+    // Attach smaller tree under larger tree (weighted quick-union)
+    if(sz[root_q] < sz[root_p]){
+        id[root_q] = root_p;
+        sz[root_p] += sz[root_q];
     } else {
-        id[root_p] = root_q;  // senao ao contrario
+        id[root_p] = root_q;
         sz[root_q] += sz[root_p]; 
     }
-    (*num_clusters)--;  // juntaram-se 2 -> menos 1 cluster
-
+    (*num_clusters)--;
 }

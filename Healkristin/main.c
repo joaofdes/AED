@@ -23,82 +23,83 @@
  *****************************************************************************/
 int main(int argc, char **argv){
     
-    if(argc != 4 || !check_extensions(argv)) return 0;  // args errados: sai sem fazer nd (return 0 sempre!)
+    if(argc != 4 || !check_extensions(argv)) return 0;  
     
-    FILE *f_quests = fopen(argv[1], "r");  // abre os 3
+    FILE *f_quests = fopen(argv[1], "r");  
     FILE *f_map = fopen(argv[2], "r");
     FILE *f_pos = fopen(argv[3], "r");
-    FILE *f_results = NULL;  // so se cria dps de validar tudo
+    FILE *f_results = NULL;  
 
-    if(!f_quests || !f_map || !f_pos){  // algum ficheiro n abriu
-        close_files(f_map, f_pos, f_quests, f_results);  // fecha o q abriu
-        return 0;  // sai sem results
+    if(!f_quests || !f_map || !f_pos){ 
+        close_files(f_map, f_pos, f_quests, f_results);  
+        return 0; 
     }
 
     int C, L;
-    if(fscanf(f_map, "%d %d", &C, &L) != 2 || C < 1){  // C cidades, L ligacoes
+    if(fscanf(f_map, "%d %d", &C, &L) != 2 || C < 1){  
         close_files(f_map, f_pos, f_quests, f_results);
         return 0;
     }
 
-    int *x = (int*)calloc(C+1, sizeof(int));  // coords, indice 1..C (o 0 n se usa)
-    int *y = (int*)calloc(C+1, sizeof(int));  // idem p/ y
-    if(x == NULL || y == NULL){  // malloc falhou
+    // 1-indexed city coordinates 
+    int *x = (int*)calloc(C+1, sizeof(int));  
+    int *y = (int*)calloc(C+1, sizeof(int));  
+    if(x == NULL || y == NULL){  
         close_files(f_map, f_pos, f_quests, f_results);
-        free(x); free(y);  // free(NULL) n faz mal
+        free(x); free(y);  
         return 0;
     }
 
-    // se as posicoes tao mal sai logo sem criar o results
-    if(!read_positions(f_pos, C, x, y)){  // valida o .position todo
+    if(!read_positions(f_pos, C, x, y)){  
         close_files(f_map, f_pos, f_quests, f_results);
-        free(x); free(y);  // limpa antes de sair
+        free(x); free(y);  
         return 0;
     }
 
-    f_results = create_results(argv[1]);  // nome.quests -> nome.results
-    if(!f_results){  // n deu p/ criar
+    f_results = create_results(argv[1]);  
+    if(!f_results){  
         close_files(f_map, f_pos, f_quests, f_results);
         free(x); free(y);
         return 0;
     }
 
-    int *id = (int*)malloc((C+1)*sizeof(int));  // pai de cada cidade (union-find)
-    int *sz = (int*)malloc((C+1)*sizeof(int));  // tamanho de cada arvore
-    Node **head = (Node**)calloc(C+1, sizeof(Node*));  // listas de cidades por cluster (indice = raiz)
-    Node **tail = (Node**)calloc(C+1, sizeof(Node*));  // cauda p/ inserir no fim em O(1)
-    Cache *cache = cache_create(C);  // cache das tasks 3 e 4
-    int ok = (id != NULL && sz != NULL && head != NULL && tail != NULL && cache != NULL);  // 0 = algum malloc falhou, salta p/ a limpeza
-    int num_clusters = C;  // no inicio cada cidade e um cluster
+    int *id = (int*)malloc((C+1)*sizeof(int));  
+    int *sz = (int*)malloc((C+1)*sizeof(int));  
+    Node **head = (Node**)calloc(C+1, sizeof(Node*));  // Per-cluster lists indexed by root
+    Node **tail = (Node**)calloc(C+1, sizeof(Node*));  // Tail pointers for O(1) append
+    Cache *cache = cache_create(C);  
+    int ok = (id != NULL && sz != NULL && head != NULL && tail != NULL && cache != NULL);  
+    int num_clusters = C;  
 
     if(ok){
         for(int i=1; i<=C; i++){
-            id[i] = i;  // cada uma e raiz de si propria
-            sz[i] = 1;  // arvore so c/ ela
+            id[i] = i;  
+            sz[i] = 1;   
         }
 
         int u, v;
-        for(int i=1; i<=L; i++){  // todas as ligacoes do .map
-            fscanf(f_map, "%d %d", &u, &v);  // le uma ligacao
-            union_sets(u, v, id, sz, &num_clusters);  // junta os clusters de u e v
+        for(int i=1; i<=L; i++){  
+            fscanf(f_map, "%d %d", &u, &v);  
+            union_sets(u, v, id, sz, &num_clusters);  
         }
 
-        for(int i = 1; i<=C; i++){  // constroi as listas
-            int root = find(i, id);  // raiz do cluster de i
-            if(!tails(&head[root], &tail[root], i)){  // i crescente -> listas ja saem ordenadas
-                ok = 0;  // malloc de um no falhou
+        // Flattens id[] and builds sorted cluster lists via ascending i
+        for(int i = 1; i<=C; i++){  
+            int root = find(i, id);  
+            if(!tails(&head[root], &tail[root], i)){ 
+                ok = 0;  
                 break;
             }
         }
     }
 
-    if(ok) all_tasks(f_quests, f_results, C, num_clusters, id, head, x, y, cache);  // faz as tasks todas do .quests
+    if(ok) all_tasks(f_quests, f_results, C, num_clusters, id, head, x, y, cache);  
     
-    close_files(f_map, f_pos, f_quests, f_results);  // fecha tudo
+    close_files(f_map, f_pos, f_quests, f_results);  
     
-    if(head != NULL) free_lists(head, C);  // limpeza (os nos q chegaram a ser criados)
-    cache_free(cache);  // aceita NULL
-    GRAPHfreeMSTCache();  // liberta a MST guardada (task5/6)
+    if(head != NULL) free_lists(head, C);  
+    cache_free(cache);  
+    GRAPHfreeMSTCache();  
 
     free(id); 
     free(sz);
@@ -107,5 +108,5 @@ int main(int argc, char **argv){
     free(x); 
     free(y);
 
-    return 0;  // sempre 0 (mooshak)
+    return 0; 
 }
